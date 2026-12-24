@@ -32,3 +32,28 @@ export const saveNote = createServerFn({ method: "POST" })
     const { addNote } = await import("./notes.server");
     return addNote(data.content);
   });
+
+async function requireGate() {
+  const { currentGateAccess } = await import("./gate.server");
+  if (!(await currentGateAccess()).allowed) throw new Error("Unauthorized");
+}
+
+export const requestUpload = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({
+      name: z.string().min(1).max(200),
+      type: z.string().max(100),
+      size: z.number().int().positive(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    await requireGate();
+    const { createUpload } = await import("./media.server");
+    return createUpload(data);
+  });
+
+export const getMedia = createServerFn({ method: "GET" }).handler(async () => {
+  await requireGate();
+  const { listMedia } = await import("./media.server");
+  return listMedia();
+});
