@@ -1,20 +1,24 @@
 import { useSession } from "@tanstack/react-start/server";
-import { codeHash, muscatCodeAt } from "./muscat-code.server";
+
+export const SESSION_MS = 15 * 60 * 1000;
 
 export async function gateSession() {
   const password = process.env["SESSION_SECRET"];
   if (!password || password.length < 32) throw new Error("Session secret is missing");
-  return useSession<{ codeVersion?: string }>({
+  return useSession<{ unlockedAt?: number }>({
     password,
     name: "muscat-minute-gate",
-    maxAge: 60,
+    maxAge: SESSION_MS / 1000,
     cookie: { httpOnly: true, secure: true, sameSite: "none", partitioned: true, path: "/" },
   });
 }
 
 export async function currentGateAccess() {
   const session = await gateSession();
-  const now = new Date();
-  const allowed = session.data.codeVersion === codeHash(muscatCodeAt(now));
-  return { allowed, expiresAt: (Math.floor(now.getTime() / 60000) + 1) * 60000 };
+  const now = Date.now();
+  const at = session.data.unlockedAt;
+  if (typeof at !== "number" || at > now || now - at >= SESSION_MS) {
+    return { allowed: false, expiresAt: now };
+  }
+  return { allowed: true, expiresAt: at + SESSION_MS };
 }
