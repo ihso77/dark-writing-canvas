@@ -50,6 +50,11 @@ function formatDate(iso: string) {
     timeZone: "Asia/Muscat",
   });
 }
+function formatLeft(seconds: number) {
+  const m = Math.floor(seconds / 60);
+  const s = String(seconds % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
 
 function MediaCard({ item, onExpired }: { item: Item; onExpired: () => void }) {
   const reveal = useServerFn(revealMedia);
