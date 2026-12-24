@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Access gate
+- Generate and validate minute-based access codes only in server-only helpers; the server clock in Asia/Muscat is authoritative.
+- Keep gate sessions encrypted and verify the current code version in every protected server function; navigation guards alone must never protect future private data.
