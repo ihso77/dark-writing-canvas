@@ -43,23 +43,27 @@ function PrivatePage() {
     if (!files || files.length === 0) return;
     const list = Array.from(files);
     let done = 0;
+    let stage = "";
     setBusy(true);
     try {
       for (const file of list) {
         setStatus(`جاري الرفع ${done + 1} من ${list.length}`);
+        stage = "طلب رابط الرفع من الخادم";
         const { uploadUrl } = await request({
           data: { name: file.name, type: file.type, size: file.size },
         });
+        stage = "رفع الملف إلى Supabase";
         const body = new FormData();
         body.append("cacheControl", "3600");
         body.append("", file);
         const res = await fetch(uploadUrl, { method: "PUT", body });
-        if (!res.ok) throw new Error("upload failed");
+        if (!res.ok) throw new Error(`HTTP ${res.status} ${await res.text()}`);
         done++;
       }
       setStatus("");
-    } catch {
-      setStatus(`فشل الرفع (تم رفع ${done} من ${list.length})`);
+    } catch (e) {
+      const detail = e instanceof Error ? e.message.slice(0, 200) : "";
+      setStatus(`فشل في مرحلة: ${stage} | ${detail} | نوع الملف: ${list[done]?.type}`);
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
