@@ -212,9 +212,9 @@ function PrivatePage() {
           </div>
           <div className="vault-tools">
             {left !== null && (
-              <span className="vault-timer" data-low={left <= 10} role="timer">
-                تنتهي الجلسة بعد {left} ثانية
-              </span>
+            <span className="vault-timer" data-low={left <= 60} role="timer">
+  تنتهي الجلسة بعد {formatLeft(left)}
+</span>
             )}
             <input
               ref={inputRef}
