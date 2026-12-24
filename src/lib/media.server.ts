@@ -22,8 +22,9 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     ...init,
     headers: { apikey: key, "Content-Type": "application/json", ...init.headers },
   });
-  if (!res.ok) throw new Error(`Supabase error ${res.status}`);
-  return res.json() as Promise<T>;
+  const text = await res.text();
+  if (!res.ok) throw new Error(`Supabase error ${res.status}: ${text.slice(0, 200)}`);
+  return (text ? JSON.parse(text) : null) as T;
 }
 
 export type MediaFile = {
@@ -39,7 +40,8 @@ export type MediaFile = {
 
 export async function createUpload(file: { name: string; type: string; size: number }) {
   const info = TYPES[file.type];
-  if (!info || file.size <= 0 || file.size > MAX_BYTES) throw new Error("Invalid file");
+  if (!info) throw new Error(`Unsupported file type: ${file.type}`);
+  if (file.size <= 0 || file.size > MAX_BYTES) throw new Error("File is empty or larger than 50MB");
   const now = new Date();
   const yyyy = now.getUTCFullYear();
   const mm = String(now.getUTCMonth() + 1).padStart(2, "0");
@@ -47,6 +49,7 @@ export async function createUpload(file: { name: string; type: string; size: num
 
   const slot = await api<{ url: string }>(`/storage/v1/object/upload/sign/media/${path}`, {
     method: "POST",
+    body: "{}",
   });
   await api("/rest/v1/media_files", {
     method: "POST",
@@ -58,7 +61,7 @@ export async function createUpload(file: { name: string; type: string; size: num
       size_bytes: file.size,
       kind: info.kind,
     }),
-  }).catch(() => null);
+  });
   const { url } = config();
   return { path, uploadUrl: `${url}/storage/v1${slot.url}` };
 }
