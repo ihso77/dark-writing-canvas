@@ -17,10 +17,13 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background p-6">
-      <textarea
-        aria-label="حقل كتابة"
+      <input
+        type="password"
+        aria-label="كلمة المرور"
+        autoComplete="off"
+        spellCheck={false}
         autoFocus
-        className="block h-40 w-full max-w-xl resize-none rounded-none border border-foreground/40 bg-background p-4 text-foreground outline-hidden focus:border-foreground"
+        className="block h-10 w-full max-w-64 rounded-none border border-foreground/40 bg-background px-3 text-foreground outline-hidden focus:border-foreground"
       />
     </main>
   );
