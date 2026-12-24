@@ -35,7 +35,6 @@ export type MediaFile = {
   size_bytes: number;
   kind: "image" | "video";
   created_at: string;
-  url: string;
 };
 
 export async function createUpload(file: { name: string; type: string; size: number }) {
@@ -66,21 +65,32 @@ export async function createUpload(file: { name: string; type: string; size: num
   return { path, uploadUrl: `${url}/storage/v1${slot.url}` };
 }
 
+/** قائمة البطاقات: بيانات فقط، بدون روابط عرض. */
 export async function listMedia(): Promise<MediaFile[]> {
-  type Row = Omit<MediaFile, "url">;
-  const rows = await api<Row[]>(
+  const rows = await api<MediaFile[]>(
     "/rest/v1/media_files?select=id,path,name,mime_type,size_bytes,kind,created_at&order=created_at.desc&limit=200",
   );
   if (rows.length === 0) return [];
+  // نخفي الملفات اللي ما اكتمل رفعها: الرابط ما يتولد إلا للملف الموجود فعلاً
   const signed = await api<{ path: string; signedURL: string | null }[]>(
     "/storage/v1/object/sign/media",
-    { method: "POST", body: JSON.stringify({ expiresIn: 3600, paths: rows.map((r) => r.path) }) },
+    { method: "POST", body: JSON.stringify({ expiresIn: 60, paths: rows.map((r) => r.path) }) },
   );
-  const { url } = config();
-  const links = new Map(signed.map((s) => [s.path, s.signedURL]));
-  // الملفات اللي ما اكتمل رفعها ما يكون لها رابط، فنخفيها
-  return rows.flatMap((r) => {
-    const link = links.get(r.path);
-    return link ? [{ ...r, url: `${url}/storage/v1${link}` }] : [];
+  const exists = new Set(signed.filter((s) => s.signedURL).map((s) => s.path));
+  return rows.filter((r) => exists.has(r.path));
+}
+
+/** رابط مؤقت (10 دقائق) لملف واحد. */
+export async function signMedia(id: string): Promise<string | null> {
+  const rows = await api<{ path: string }[]>(
+    `/rest/v1/media_files?select=path&id=eq.${encodeURIComponent(id)}&limit=1`,
+  );
+  const row = rows[0];
+  if (!row) return null;
+  const signed = await api<{ signedURL: string }>(`/storage/v1/object/sign/media/${row.path}`, {
+    method: "POST",
+    body: JSON.stringify({ expiresIn: 600 }),
   });
+  const { url } = config();
+  return `${url}/storage/v1${signed.signedURL}`;
 }
