@@ -16,11 +16,11 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   return (
-    <main className="min-h-screen bg-background">
+    <main className="flex min-h-dvh items-center justify-center bg-background p-6">
       <textarea
         aria-label="حقل كتابة"
         autoFocus
-        className="block min-h-screen w-full resize-none bg-background text-foreground outline-hidden"
+        className="block h-40 w-full max-w-xl resize-none rounded-none border border-foreground/40 bg-background p-4 text-foreground outline-hidden focus:border-foreground"
       />
     </main>
   );
