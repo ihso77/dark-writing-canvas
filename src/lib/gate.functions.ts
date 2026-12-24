@@ -57,3 +57,13 @@ export const getMedia = createServerFn({ method: "GET" }).handler(async () => {
   const { listMedia } = await import("./media.server");
   return listMedia();
 });
+
+export const revealMedia = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: z.uuid() }))
+  .handler(async ({ data }) => {
+    const { currentGateAccess } = await import("./gate.server");
+    if (!(await currentGateAccess()).allowed) return { ok: false as const, reason: "session" as const };
+    const { signMedia } = await import("./media.server");
+    const url = await signMedia(data.id);
+    return url ? { ok: true as const, url } : { ok: false as const, reason: "missing" as const };
+  });
